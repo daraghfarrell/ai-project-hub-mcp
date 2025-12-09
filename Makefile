@@ -54,5 +54,5 @@ clean:
 
 dev:
 	@echo "🚀 Starting dev server..."
-	@npm run dev
+	@npm run dev || true
 
