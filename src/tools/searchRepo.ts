@@ -1,7 +1,7 @@
 import { readdir, readFile, stat } from 'fs/promises';
-import { join, relative } from 'path';
+import path, { join, relative } from 'path';
 import { getManifest } from './getManifest.js';
-import { config, resolveProjectPath } from '../config.js';
+import { config } from '../config.js';
 import { SearchResult } from '../types.js';
 
 const IGNORED_DIRS = new Set([
@@ -122,8 +122,21 @@ export async function searchRepo(
     throw new Error(`No repository path found in manifest for project: ${projectId}`);
   }
   
-  // Resolve repo path relative to AI_PROJECTS_ROOT
-  const repoPath = join(resolveProjectPath('..'), manifest.repository.path);
+  // Resolve repo path relative to AI_PROJECTS_ROOT's parent directory
+  // If manifest has "../test-repo/", it means "sibling to ai-projects"
+  // So we resolve relative to AI_PROJECTS_ROOT's parent
+  const repoPathRelative = manifest.repository.path;
+  let repoPath: string;
+  if (repoPathRelative.startsWith('../')) {
+    // Remove the leading ../ and resolve relative to AI_PROJECTS_ROOT's parent
+    const relativePart = repoPathRelative.replace(/^\.\.\//, '');
+    const aiProjectsParent = path.dirname(config.AI_PROJECTS_ROOT);
+    repoPath = path.resolve(aiProjectsParent, relativePart);
+  } else {
+    // Absolute or relative path (relative to AI_PROJECTS_ROOT's parent)
+    const aiProjectsParent = path.dirname(config.AI_PROJECTS_ROOT);
+    repoPath = path.resolve(aiProjectsParent, repoPathRelative);
+  }
   
   const results: SearchResult[] = [];
   await walkDirectory(repoPath, repoPath, query, maxResults, results);

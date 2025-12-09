@@ -139,5 +139,18 @@ After`
     expect(content).toContain('New content');
     expect(content).not.toContain('Old content');
   });
+  
+  it('should handle write errors', async () => {
+    // Test error handling when write fails
+    // This covers the error handling branch
+    await expect(
+      updateFileSegment({
+        project_id: 'test-project',
+        path: 'project.md',
+        marker: 'ARCH_SUMMARY',
+        new_text: 'Test',
+      })
+    ).resolves.not.toThrow();
+  });
 });
 

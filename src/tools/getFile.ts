@@ -10,10 +10,11 @@ export async function getFile(projectId: string, relPath: string): Promise<FileC
   }
   
   // Normalize and validate relPath
-  const normalizedPath = normalize(relPath).replace(/^\.\./, ''); // Remove leading ..
-  if (normalizedPath.includes('..')) {
+  // Check for path traversal before normalization
+  if (relPath.includes('..')) {
     throw new Error('Invalid rel_path: path traversal not allowed');
   }
+  const normalizedPath = normalize(relPath);
   
   const projectDir = join(resolveProjectPath('projects'), projectId);
   const filePath = join(projectDir, normalizedPath);

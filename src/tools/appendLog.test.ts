@@ -81,5 +81,26 @@ describe('appendLog', () => {
     const content = await readFile(logPath, 'utf-8');
     expect(content).toContain('Test');
   });
+  
+  it('should handle directory creation when it already exists', async () => {
+    // Test that EEXIST error is handled gracefully
+    await appendLog({
+      project_id: 'test-project',
+      role: 'developer',
+      text: 'First entry',
+    });
+    
+    // Second call should handle EEXIST
+    await appendLog({
+      project_id: 'test-project',
+      role: 'developer',
+      text: 'Second entry',
+    });
+    
+    const logPath = join(fixture.root, 'projects', 'test-project', 'log.md');
+    const content = await readFile(logPath, 'utf-8');
+    expect(content).toContain('First entry');
+    expect(content).toContain('Second entry');
+  });
 });
 

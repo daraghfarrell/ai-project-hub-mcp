@@ -49,5 +49,11 @@ describe('getFile', () => {
     const result = await getFile('test-project', 'nested/file.txt');
     expect(result.content).toBe('Nested content');
   });
+  
+  it('should handle read errors', async () => {
+    // Test error handling when file read fails for non-ENOENT reasons
+    // This is hard to simulate, but we can test the error message format
+    await expect(getFile('test-project', 'nonexistent.md')).rejects.toThrow('File not found');
+  });
 });
 

@@ -1,5 +1,5 @@
 import { mkdir, writeFile, rm } from 'fs/promises';
-import { join } from 'path';
+import path, { join } from 'path';
 import { tmpdir } from 'os';
 
 export interface TestFixture {
@@ -8,7 +8,9 @@ export interface TestFixture {
 }
 
 export async function createTestFixture(): Promise<TestFixture> {
-  const root = join(tmpdir(), `mcp-test-${Date.now()}-${Math.random().toString(36).substring(7)}`);
+  const testId = `${Date.now()}-${Math.random().toString(36).substring(7)}`;
+  const root = join(tmpdir(), `mcp-test-${testId}`);
+  const testRepoName = `test-repo-${testId}`;
   
   // Create directory structure
   await mkdir(root, { recursive: true });
@@ -20,18 +22,13 @@ export async function createTestFixture(): Promise<TestFixture> {
   const testProjectDir = join(root, 'projects', testProjectId);
   await mkdir(testProjectDir, { recursive: true });
   
-  // Create manifest.yaml
-  const manifest = {
-    project: {
-      id: testProjectId,
-      name: 'Test Project',
-      status: 'active',
-    },
-    repository: {
-      path: '../test-repo/',
-    },
-  };
+  // Create a mock code repo (sibling to root, like real structure)
+  // root is like ai-projects, so test-repo should be sibling
+  const rootParent = path.dirname(root);
+  const testRepoDir = path.resolve(rootParent, testRepoName);
+  await mkdir(testRepoDir, { recursive: true });
   
+  // Create manifest.yaml with the unique repo path
   await writeFile(
     join(testProjectDir, 'manifest.yaml'),
     `project:
@@ -39,7 +36,7 @@ export async function createTestFixture(): Promise<TestFixture> {
   name: Test Project
   status: active
 repository:
-  path: ../test-repo/
+  path: ../${testRepoName}/
 `
   );
   
@@ -66,9 +63,7 @@ Some other content here.
 `
   );
   
-  // Create a mock code repo
-  const testRepoDir = join(root, '..', 'test-repo');
-  await mkdir(testRepoDir, { recursive: true });
+  // Create repo files
   await writeFile(
     join(testRepoDir, 'main.go'),
     `package main
@@ -92,8 +87,16 @@ This is a test repository for authentication.
   return {
     root,
     cleanup: async () => {
-      await rm(root, { recursive: true, force: true });
-      await rm(testRepoDir, { recursive: true, force: true });
+      try {
+        await rm(root, { recursive: true, force: true });
+      } catch (e) {
+        // Ignore cleanup errors
+      }
+      try {
+        await rm(testRepoDir, { recursive: true, force: true });
+      } catch (e) {
+        // Ignore cleanup errors
+      }
     },
   };
 }

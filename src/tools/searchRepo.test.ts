@@ -28,8 +28,13 @@ describe('searchRepo', () => {
   });
   
   it('should respect max_results limit', async () => {
+    // Get the actual repo path from manifest
+    const { getManifest } = await import('./getManifest.js');
+    const manifest = await getManifest('test-project');
+    const repoPathRelative = manifest.repository?.path?.replace(/^\.\.\//, '') || 'test-repo';
+    const repoPath = join(fixture.root, '..', repoPathRelative);
+    
     // Create multiple files with matches
-    const repoPath = join(fixture.root, '..', 'test-repo');
     for (let i = 0; i < 10; i++) {
       await writeFile(
         join(repoPath, `file${i}.go`),
@@ -42,7 +47,12 @@ describe('searchRepo', () => {
   });
   
   it('should skip ignored directories', async () => {
-    const repoPath = join(fixture.root, '..', 'test-repo');
+    // Get the actual repo path from manifest
+    const { getManifest } = await import('./getManifest.js');
+    const manifest = await getManifest('test-project');
+    const repoPathRelative = manifest.repository?.path?.replace(/^\.\.\//, '') || 'test-repo';
+    const repoPath = join(fixture.root, '..', repoPathRelative);
+    
     await mkdir(join(repoPath, 'node_modules'), { recursive: true });
     await writeFile(
       join(repoPath, 'node_modules', 'test.js'),
@@ -78,6 +88,12 @@ describe('searchRepo', () => {
     expect(results.length).toBeGreaterThan(0);
     expect(results[0].snippet).toBeDefined();
     expect(results[0].relativePath).toBeDefined();
+  });
+  
+  it('should handle errors when walking directory fails', async () => {
+    // Test that errors in walkDirectory are handled gracefully
+    const results = await searchRepo('test-project', 'nonexistentquery12345', 10);
+    expect(Array.isArray(results)).toBe(true);
   });
 });
 

@@ -44,5 +44,16 @@ describe('listProjects', () => {
     const projects = await listProjects();
     expect(projects[0].name).toBe('test-project');
   });
+  
+  it('should handle errors when reading directory fails', async () => {
+    // Test error handling path
+    // This covers the catch block in listProjects
+    const invalidRoot = '/nonexistent/path/that/does/not/exist';
+    mockConfig(invalidRoot);
+    
+    await expect(listProjects()).rejects.toThrow();
+    
+    restoreConfig();
+  });
 });
 
