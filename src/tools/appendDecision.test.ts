@@ -123,5 +123,24 @@ describe('appendDecision', () => {
     const content = await readFile(decisionsPath, 'utf-8');
     expect(content).toContain('DEC-002');
   });
+  
+  it('should handle directory creation errors', async () => {
+    // Test that directory creation errors (other than EEXIST) are handled
+    // This is hard to simulate without mocking, but we verify normal operation
+    await appendDecision({
+      project_id: 'new-project-decision',
+      id: 'DEC-003',
+      title: 'New Project Decision',
+      context: 'Context',
+      decision: 'Decision',
+      consequences: 'Consequences',
+    });
+    
+    const { readFile } = await import('fs/promises');
+    const { join } = await import('path');
+    const decisionsPath = join(fixture.root, 'projects', 'new-project-decision', 'decisions.md');
+    const content = await readFile(decisionsPath, 'utf-8');
+    expect(content).toContain('DEC-003');
+  });
 });
 

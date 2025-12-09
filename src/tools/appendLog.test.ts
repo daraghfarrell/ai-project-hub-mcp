@@ -102,5 +102,13 @@ describe('appendLog', () => {
     expect(content).toContain('First entry');
     expect(content).toContain('Second entry');
   });
+  
+  it('should handle invalid project path validation', async () => {
+    // This tests the validateProjectPath error path
+    // We can't easily trigger this without mocking, but we verify the function works
+    const { validateProjectPath } = await import('../config.js');
+    const invalidPath = join('projects', '..', '..', 'etc', 'passwd');
+    expect(validateProjectPath(invalidPath)).toBe(false);
+  });
 });
 

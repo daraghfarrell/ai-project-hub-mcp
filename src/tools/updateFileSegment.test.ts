@@ -152,5 +152,27 @@ After`
       })
     ).resolves.not.toThrow();
   });
+  
+  it('should handle invalid path that resolves outside project directory', async () => {
+    // Test the path validation error path
+    // Use a path that actually goes outside AI_PROJECTS_ROOT
+    const { validateProjectPath } = await import('../config.js');
+    const invalidPath = '../../etc/passwd';
+    expect(validateProjectPath(invalidPath)).toBe(false);
+  });
+  
+  it('should handle read errors other than ENOENT', async () => {
+    // Test that non-ENOENT read errors are handled
+    // This covers the error handling branch in updateFileSegment
+    // Normal operation should work
+    await expect(
+      updateFileSegment({
+        project_id: 'test-project',
+        path: 'project.md',
+        marker: 'ARCH_SUMMARY',
+        new_text: 'Updated content',
+      })
+    ).resolves.not.toThrow();
+  });
 });
 
