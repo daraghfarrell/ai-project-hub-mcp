@@ -35,6 +35,15 @@ export PORT=4000  # optional, defaults to 4000
 export HOST=127.0.0.1  # optional, defaults to 127.0.0.1
 ```
 
+#### Environment Variables
+
+The server loads environment variables from `../.env` (the parent `ai_access` directory). This includes:
+
+- `MCP_WRITE_TOKEN` - Required for write operations (see Security below)
+- `AI_PROJECTS_ROOT` - Override default projects directory
+- `PORT` - Server port (default: 4000)
+- `HOST` - Server host (default: 127.0.0.1)
+
 ### Running
 
 **Development mode** (with auto-reload):
@@ -231,6 +240,8 @@ Searches code repositories for a query string.
 
 #### Write Tools
 
+**⚠️ Security Note:** All write tools require authentication via the `X-Api-Key` header. See [Security](#security) section below.
+
 ##### `append_log`
 
 Appends a timestamped log entry to a project's log.md file.
@@ -245,6 +256,11 @@ Appends a timestamped log entry to a project's log.md file.
     "text": "Completed authentication implementation"
   }
 }
+```
+
+**Headers Required:**
+```
+X-Api-Key: <MCP_WRITE_TOKEN>
 ```
 
 ##### `append_decision`
@@ -304,9 +320,10 @@ curl -X POST http://127.0.0.1:4000/tools \
   -H "Content-Type: application/json" \
   -d '{"tool": "get_manifest", "params": {"project_id": "clubhub"}}'
 
-# Append log
+# Append log (requires X-Api-Key header)
 curl -X POST http://127.0.0.1:4000/tools \
   -H "Content-Type: application/json" \
+  -H "X-Api-Key: your-token-here" \
   -d '{
     "tool": "append_log",
     "params": {
@@ -323,10 +340,43 @@ This server can be integrated with ChatGPT Business via an MCP connector. The co
 
 ## Safety & Security
 
+### Path Validation
+
 - All file paths are validated to prevent directory traversal attacks
 - Write operations are restricted to the `ai-projects` directory only
 - Code repositories are read-only (no writes to `../clubhub`, etc.)
 - Project IDs and paths are sanitized before use
+
+### Write Authentication
+
+Write tools (`append_log`, `append_decision`, `update_file_segment`) are protected by an API key:
+
+1. **Set `MCP_WRITE_TOKEN` in `../.env`** (the parent `ai_access` directory):
+   ```bash
+   MCP_WRITE_TOKEN=your-secret-token-here
+   ```
+
+2. **Include `X-Api-Key` header** in all write requests:
+   ```bash
+   curl -X POST http://127.0.0.1:4000/tools \
+     -H "Content-Type: application/json" \
+     -H "X-Api-Key: your-secret-token-here" \
+     -d '{"tool": "append_log", "params": {...}}'
+   ```
+
+3. **If `MCP_WRITE_TOKEN` is not set**, writes are allowed but a warning is logged. This is intended for development only.
+
+**Error Response (403) when auth fails:**
+```json
+{
+  "ok": false,
+  "tool": "append_log",
+  "error": {
+    "code": "UNAUTHORISED",
+    "message": "Missing or invalid X-Api-Key for write tool"
+  }
+}
+```
 
 ## Development
 

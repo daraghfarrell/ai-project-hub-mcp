@@ -39,3 +39,4 @@ export async function appendLog(entry: LogEntry): Promise<void> {
   }
 }
 
+

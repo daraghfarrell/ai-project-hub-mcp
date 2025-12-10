@@ -11,3 +11,4 @@ export function restoreConfig() {
   (config as any).AI_PROJECTS_ROOT = originalRoot;
 }
 
+

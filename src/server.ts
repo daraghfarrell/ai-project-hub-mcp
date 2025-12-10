@@ -1,7 +1,21 @@
-import express from 'express';
+// Load environment variables from parent .env file FIRST
+import path from 'path';
 import { fileURLToPath } from 'url';
+import dotenv from 'dotenv';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+// Load .env from parent directory (ai_access root)
+// Works both in dev (src/) and prod (dist/)
+dotenv.config({
+  path: path.resolve(__dirname, '../../.env'),
+});
+
+import express from 'express';
 import { config } from './config.js';
 import { ToolRequest, ToolResponse } from './types.js';
+import { checkWriteAuth } from './auth.js';
 import { listProjects } from './tools/listProjects.js';
 import { getManifest } from './tools/getManifest.js';
 import { getFile } from './tools/getFile.js';
@@ -9,8 +23,6 @@ import { searchRepo } from './tools/searchRepo.js';
 import { appendLog } from './tools/appendLog.js';
 import { appendDecision } from './tools/appendDecision.js';
 import { updateFileSegment } from './tools/updateFileSegment.js';
-
-const __filename = fileURLToPath(import.meta.url);
 
 export const app = express();
 app.use(express.json());
@@ -80,6 +92,8 @@ app.post('/tools', async (req, res) => {
         break;
         
       case 'append_log':
+        // Check write authorization
+        checkWriteAuth(req.headers);
         if (!request.params.project_id || !request.params.role || !request.params.text) {
           throw new Error('Missing required parameters: project_id, role, text');
         }
@@ -92,6 +106,8 @@ app.post('/tools', async (req, res) => {
         break;
         
       case 'append_decision':
+        // Check write authorization
+        checkWriteAuth(req.headers);
         if (!request.params.project_id || !request.params.id || 
             !request.params.title || !request.params.context ||
             !request.params.decision || !request.params.consequences) {
@@ -109,6 +125,8 @@ app.post('/tools', async (req, res) => {
         break;
         
       case 'update_file_segment':
+        // Check write authorization
+        checkWriteAuth(req.headers);
         if (!request.params.project_id || !request.params.path ||
             !request.params.marker || request.params.new_text === undefined) {
           throw new Error('Missing required parameters: project_id, path, marker, new_text');
@@ -142,16 +160,21 @@ app.post('/tools', async (req, res) => {
     res.json(response);
     
   } catch (error: any) {
+    // Handle auth errors with 403 status
+    const isAuthError = error.message && error.message.includes('X-Api-Key');
+    const statusCode = isAuthError ? 403 : 500;
+    const errorCode = isAuthError ? 'UNAUTHORISED' : (error.code || 'TOOL_ERROR');
+    
     const response: ToolResponse = {
       ok: false,
       tool: req.body.tool || 'unknown',
       error: {
-        code: error.code || 'TOOL_ERROR',
+        code: errorCode,
         message: error.message || 'Unknown error occurred',
       },
     };
     
-    res.status(500).json(response);
+    res.status(statusCode).json(response);
   }
 });
 

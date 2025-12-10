@@ -174,3 +174,4 @@ E2E tests verify the full HTTP API:
 - **Validation** - Validate YAML structure, markdown syntax
 - **Backup** - Automatic git commits for write operations
 
+

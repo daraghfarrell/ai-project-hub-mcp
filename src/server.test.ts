@@ -6,15 +6,19 @@ import { app } from './server.js';
 
 describe('Server HTTP API', () => {
   let fixture: TestFixture;
+  const TEST_TOKEN = 'test-write-token-123';
   
   beforeEach(async () => {
     fixture = await createTestFixture();
     mockConfig(fixture.root);
+    // Set test token for write operations
+    process.env.MCP_WRITE_TOKEN = TEST_TOKEN;
   });
   
   afterEach(async () => {
     restoreConfig();
     await fixture.cleanup();
+    delete process.env.MCP_WRITE_TOKEN;
   });
   
   describe('GET /health', () => {
@@ -95,6 +99,7 @@ describe('Server HTTP API', () => {
     it('should handle append_log', async () => {
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'append_log',
           params: {
@@ -112,6 +117,7 @@ describe('Server HTTP API', () => {
     it('should handle append_decision', async () => {
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'append_decision',
           params: {
@@ -132,6 +138,7 @@ describe('Server HTTP API', () => {
     it('should handle update_file_segment', async () => {
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'update_file_segment',
           params: {
@@ -242,6 +249,7 @@ describe('Server HTTP API', () => {
     it('should handle update_file_segment with missing params', async () => {
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'update_file_segment',
           params: {
@@ -260,6 +268,7 @@ describe('Server HTTP API', () => {
       // Empty string is valid, so this should succeed
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'update_file_segment',
           params: {
@@ -277,6 +286,7 @@ describe('Server HTTP API', () => {
     it('should handle append_log with missing params', async () => {
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'append_log',
           params: {
@@ -293,6 +303,7 @@ describe('Server HTTP API', () => {
     it('should handle append_decision with missing params', async () => {
       const res = await request(app)
         .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
         .send({
           tool: 'append_decision',
           params: {
@@ -356,6 +367,61 @@ describe('Server HTTP API', () => {
       expect(res.status).toBe(500);
       expect(res.body.ok).toBe(false);
       expect(res.body.error).toBeDefined();
+    });
+    
+    it('should reject write tools without X-Api-Key header', async () => {
+      const res = await request(app)
+        .post('/tools')
+        .send({
+          tool: 'append_log',
+          params: {
+            project_id: 'test-project',
+            role: 'developer',
+            text: 'Test',
+          },
+        });
+      
+      expect(res.status).toBe(403);
+      expect(res.body.ok).toBe(false);
+      expect(res.body.error.code).toBe('UNAUTHORISED');
+      expect(res.body.error.message).toContain('X-Api-Key');
+    });
+    
+    it('should reject write tools with invalid X-Api-Key header', async () => {
+      const res = await request(app)
+        .post('/tools')
+        .set('X-Api-Key', 'wrong-token')
+        .send({
+          tool: 'append_log',
+          params: {
+            project_id: 'test-project',
+            role: 'developer',
+            text: 'Test',
+          },
+        });
+      
+      expect(res.status).toBe(403);
+      expect(res.body.ok).toBe(false);
+      expect(res.body.error.code).toBe('UNAUTHORISED');
+      expect(res.body.error.message).toContain('X-Api-Key');
+    });
+    
+    it('should allow write tools with correct X-Api-Key header', async () => {
+      const res = await request(app)
+        .post('/tools')
+        .set('X-Api-Key', TEST_TOKEN)
+        .send({
+          tool: 'append_log',
+          params: {
+            project_id: 'test-project',
+            role: 'developer',
+            text: 'Test with auth',
+          },
+        });
+      
+      expect(res.status).toBe(200);
+      expect(res.body.ok).toBe(true);
+      expect(res.body.result.success).toBe(true);
     });
   });
 });
